@@ -1,8 +1,5 @@
 import mongoose from 'mongoose';
-import { MONGO_URI } from './index.js'
-
-
-
+import { MONGO_URI } from './index.js';
 
 export const connectDB = async () => {
     try {
@@ -16,5 +13,3 @@ export const connectDB = async () => {
         process.exit(1);
     }
 };
-
-// 

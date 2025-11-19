@@ -1,70 +1,70 @@
 import multer from 'multer'
-import path  from 'path'
+import path from 'path'
 import { fileURLToPath } from 'url';
+import { existsSync, mkdirSync } from 'fs';
+
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
-const storage = multer.diskStorage({
+const imagesDir = path.join(__dirname, '../images');
+const uploadsDir = path.join(__dirname, '../uploads');
+
+if (!existsSync(imagesDir)) {
+    mkdirSync(imagesDir, { recursive: true });
+}
+
+if (!existsSync(uploadsDir)) {
+    mkdirSync(uploadsDir, { recursive: true });
+}
+
+
+
+
+const taskAttachmentStorage = multer.diskStorage({
     destination: function (req, file, cb) {
-        cb(null, path.join(__dirname, '../images'));
+        cb(null, uploadsDir);
     },
     filename: function (req, file, cb) {
-      const ext = path.extname(file.originalname).toLowerCase();
-        // Use the fieldname + original filename
-        cb(null, `${file.originalname}`);
+        const uniqueSuffix = Date.now() + '-' + Math.round(Math.random() * 1e9);
+        const ext = path.extname(file.originalname).toLowerCase();
+        cb(null, `task-attachment-${uniqueSuffix}${ext}`);
     },
 });
 
-const fileFilter = (req, file, callBack) => {
-    const fileTypes = /jpeg|jpg|png|webp|gif/;
-    const mimeType = fileTypes.test(file.mimetype);
-    const extname = fileTypes.test(path.extname(file.originalname).toLowerCase());
 
-    if (mimeType && extname) {
-        return callBack(null, true);
-    }
-    callBack('Error: Only image files (jpeg, jpg, png, gif) are allowed!');
+
+const taskAttachmentFilter = (req, file, callBack) => {
+   
+    callBack(null, true);
 };
 
-const upload = multer({
-    storage: storage,
-    limits: { fileSize: 3145728 },
-    fileFilter: fileFilter
+
+const taskAttachmentUpload = multer({
+    storage: taskAttachmentStorage,
+    limits: { fileSize: 5 * 1024 * 1024 },
+    fileFilter: taskAttachmentFilter
 });
 
-export const uploadBrandImages = upload.fields([
-    { name: 'image', maxCount: 1 },
-    { name: 'bannerImage', maxCount: 1 }
-]);
+export const uploadTaskAttachment = taskAttachmentUpload.single('file');
 
-export const uploadProductImages = upload.fields([
-    { name: 'images', maxCount: 15},
-    { name: 'bannerImage', maxCount: 1 }
-]);
+export const getFileUrl = (filename, isImage = false) => {
+    const baseUrl = process.env.BASE_URL || process.env.BASEURL || 'http://localhost:8000';
+    if (isImage) {
+        return `${baseUrl}/images/${filename}`;
+    }
+    return `${baseUrl}/api/uploads/${filename}`;
+};
 
-export const uploadCategoryImages = upload.fields([
-    { name: 'image', maxCount:1},
-    { name: 'icon', maxCount: 1 },
-    { name: 'bannerImageFirst', maxCount: 1 },
-    { name: 'bannerImageSecond', maxCount: 1 },
-    { name: 'bannerImageThird', maxCount: 1 },
-    { name: 'bannerImageFourth', maxCount: 1 },
-]);
 
-export const uploadBannerImages = upload.fields([
-    { name: 'image', maxCount:1},
-]);
+export const validateFile = (file) => {
+    if (!file) {
+        return { valid: false, error: 'No file uploaded' };
+    }
 
-export const uploadBlogImages = upload.fields([
-    { name: 'image', maxCount:1},
-]);
+    const maxSize = 5 * 1024 * 1024; 
+    if (file.size > maxSize) {
+        return { valid: false, error: 'File size exceeds 5MB limit' };
+    }
 
-export const uploadInstantQuoteImages = upload.fields([
-    { name: 'image', maxCount:1},
-]);
-
-export const uploadRequestQuoteImages = upload.fields([
-    { name: 'image', maxCount:1},
-]);
-
-export const uploadEditorImage = upload.single('image');
+    return { valid: true };
+};
